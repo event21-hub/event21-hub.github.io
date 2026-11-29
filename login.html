@@ -87,6 +87,15 @@
     // ID トークンはサーバー側で検証後すぐにセッショントークンへ交換され、保持されない。
     var params = new URLSearchParams(window.location.search);
     params.set('auth', response.credential);
+    // 複数アカウント併用時の配信エラー対策（2026-11-29 実機で確認）：
+    // IDトークンからメールアドレスを取り出し、authuser として付ける。
+    // これにより Google がドメイン形式のURLでアプリを配信し、個人アカウント等と
+    // 併用しているブラウザでも「ファイルを開くことができません」にならず開ける。
+    try {
+      var payload = JSON.parse(decodeURIComponent(escape(atob(
+        response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))));
+      if (payload && payload.email) params.set('authuser', payload.email);
+    } catch (e) { /* 取れない場合は付けずに従来どおり遷移する */ }
     window.location.href = APP_URL + '?' + params.toString();
   }
   window.addEventListener('load', function() {
