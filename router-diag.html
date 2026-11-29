@@ -12,29 +12,42 @@
 </style>
 </head>
 <body>
-<p>この端末の判定結果です。</p>
+<p>この端末の判定結果です。（入口ルーター index.html と同じ判定ロジック・v82 更新版）</p>
 <div class="k">判定</div><div class="result" id="r">…</div>
+<div class="k">判定の経路</div><div class="v" id="why">…</div>
 <div class="k">UA（ブラウザの自己申告）</div><div class="v" id="ua">…</div>
 <div class="k">Client Hints mobile</div><div class="v" id="uad">…</div>
 <div class="k">画面サイズ（screen）</div><div class="v" id="sc">…</div>
 <div class="k">表示領域（innerWidth）</div><div class="v" id="iw">…</div>
 <div class="k">タッチ（maxTouchPoints）</div><div class="v" id="tp">…</div>
-<div class="k">localStorage routerPreferDesktop</div><div class="v" id="ls">…</div>
+<div class="k">sessionStorage routerPreferDesktop（PC版固定・現行方式）</div><div class="v" id="ss">…</div>
+<div class="k">localStorage routerPreferDesktop（旧方式・ルーターが掃除する）</div><div class="v" id="ls">…</div>
 <script>
 (function(){
+  // 入口ルーター（index.html）の isPhone と同一ロジック。
+  // 旧診断ページとの違い：Android は 'Mobile' を含む場合だけスマホ扱い
+  // （タブレットは PC 版。v63 L-10 是正に追随）。
+  var why = '';
   function isPhone(){
     var ua = (navigator.userAgent || '');
-    if (/iPhone|iPod|Android/i.test(ua)) return true;
-    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    if (/iPhone|iPod/i.test(ua)) { why = 'UA に iPhone / iPod を含む'; return true; }
+    if (/Android/i.test(ua)) {
+      var m = /Mobile/i.test(ua);
+      why = 'Android 端末で UA の Mobile ' + (m ? 'あり' : 'なし（タブレット扱い）');
+      return m;
+    }
+    if (navigator.userAgentData && navigator.userAgentData.mobile) { why = 'Client Hints が mobile'; return true; }
     var touch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0));
-    if (!touch) return false;
+    if (!touch) { why = 'タッチ非対応のため PC'; return false; }
     var sw = Math.min((window.screen && window.screen.width) || 9999,
                       (window.screen && window.screen.height) || 9999);
-    if (sw <= 500) return true;
-    if (window.innerWidth <= 767) return true;
+    if (sw <= 500) { why = 'タッチ対応＋画面の短辺 ' + sw + 'px（500以下）'; return true; }
+    if (window.innerWidth <= 767) { why = 'タッチ対応＋表示幅 ' + window.innerWidth + 'px（767以下）'; return true; }
+    why = 'タッチ対応だが画面が大きいため PC';
     return false;
   }
   document.getElementById('r').textContent = isPhone() ? 'スマホ' : 'PC';
+  document.getElementById('why').textContent = why;
   document.getElementById('ua').textContent = navigator.userAgent || '(なし)';
   document.getElementById('uad').textContent =
     (navigator.userAgentData ? String(navigator.userAgentData.mobile) : '(未対応)');
@@ -42,6 +55,9 @@
     (window.screen ? (window.screen.width + ' × ' + window.screen.height) : '(なし)');
   document.getElementById('iw').textContent = String(window.innerWidth);
   document.getElementById('tp').textContent = String(navigator.maxTouchPoints);
+  var ss = '(読めない)';
+  try { ss = sessionStorage.getItem('routerPreferDesktop') || '(なし)'; } catch (e) {}
+  document.getElementById('ss').textContent = ss;
   var ls = '(読めない)';
   try { ls = localStorage.getItem('routerPreferDesktop') || '(なし)'; } catch (e) {}
   document.getElementById('ls').textContent = ls;
