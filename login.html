@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見積り依頼システム ログイン</title>
+<!--
+  入口リレー方式（案C）の入口ページ。
+  event21-hub.github.io（ファーストパーティ文脈）で Google Identity Services (GIS) の
+  サインインを行い、得られた ID トークンを Apps Script の doGet（auth パラメータ）へ渡す。
+  サーバー側は ID トークンを検証し、短命のアプリ内セッショントークンに交換する。
+  クエリパラメータ page（例 ?page=dashboard）はそのまま引き継がれる。
+  遷移先 APP_URL はテスト環境の専用デプロイ（本番反映時に向き先を切り替える）。
+-->
+<style>
+  body { font-family: sans-serif; margin: 0; background: #f3f3f3; color: #181818; }
+  .wrap { max-width: 420px; margin: 48px auto; padding: 0 16px; }
+  .card { background: #fff; border-radius: 8px; padding: 24px 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  p { font-size: 13.5px; line-height: 1.7; color: #444; }
+  #gisButton { margin: 16px 0 8px; min-height: 44px; }
+  #status { font-size: 13px; color: #666; min-height: 1.6em; }
+  .err { color: #b3261e; }
+</style>
+<script>
+  // OAuth クライアントID（Web アプリケーション）。クライアントIDは公開情報であり秘密ではありません。
+  var GIS_CLIENT_ID = '931081397428-2jjmeb68f2k17nrj19m0rj136fvphioe.apps.googleusercontent.com';
+  // 遷移先の Apps Script ウェブアプリ URL（テスト環境：テスト専用デプロイ）。
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbyKuDrlM5PZXIkJxe4aAABaksLJ2xsLFqdUFlEPeSX_Ti7uHC4f2W9GCnjuNtm0eZIh/exec';
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+  function relayOnCredential(response) {
+    var status = document.getElementById('status');
+    if (!response || !response.credential) {
+      status.textContent = 'サインイン情報を取得できませんでした。もう一度お試しください。';
+      status.className = 'err';
+      return;
+    }
+    status.textContent = 'サインインを確認しました。システムへ移動します…';
+    // 現在のクエリ（page 等）を引き継ぎ、auth に ID トークンを付けてトップレベル遷移する。
+    // ID トークンはサーバー側で検証後すぐにセッショントークンへ交換され、保持されない。
+    var params = new URLSearchParams(window.location.search);
+    params.set('auth', response.credential);
+    window.location.href = APP_URL + '?' + params.toString();
+  }
+  window.addEventListener('load', function() {
+    var status = document.getElementById('status');
+    if (GIS_CLIENT_ID.indexOf('YOUR_GOOGLE_OAUTH_CLIENT_ID') === 0) {
+      status.textContent = '準備中：OAuth クライアントIDが未設定です（GIS_CLIENT_ID を差し替えてください）。';
+      status.className = 'err';
+      return;
+    }
+    google.accounts.id.initialize({
+      client_id: GIS_CLIENT_ID,
+      callback: relayOnCredential,
+      ux_mode: 'popup'
+    });
+    google.accounts.id.renderButton(document.getElementById('gisButton'), {
+      theme: 'outline', size: 'large', text: 'signin_with', width: 320
+    });
+  });
+</script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>見積り依頼システム</h1>
+      <p>Googleアカウントでサインインすると、そのままシステムが開きます。ブラウザの設定変更は不要です。</p>
+      <div id="gisButton"></div>
+      <div id="status"></div>
+    </div>
+  </div>
+</body>
+</html>

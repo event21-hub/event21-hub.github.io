@@ -47,9 +47,9 @@
     if (!q) return out;
     q.replace(/^\?/, '').split('&').forEach(function(pair){
       if (!pair) return;
-      var kv = pair.split('=');
-      var k = decodeURIComponent(kv[0]);
-      var v = kv.length > 1 ? decodeURIComponent(kv[1]) : '';
+      var eq = pair.indexOf('=');
+      var k = decodeURIComponent(eq >= 0 ? pair.slice(0, eq) : pair);
+      var v = eq >= 0 ? decodeURIComponent(pair.slice(eq + 1)) : '';
       out[k] = v;
     });
     return out;
@@ -61,7 +61,13 @@
   }
   function isPhone(){
     var ua = (navigator.userAgent || '');
-    if (/iPhone|iPod|Android/i.test(ua)) return true;
+    if (/iPhone|iPod/i.test(ua)) return true;
+    if (/Android/i.test(ua)) {
+      // v63（L-10是正）：Android タブレットの UA は 'Mobile' を含まない。ページ側の
+      // 判定方針（タブレットは PC 版）に合わせ、'Mobile' がある場合だけスマホ扱いにする
+      // （従来は Android を無条件にスマホ扱いし、iPad は PC 版という非対称があった）。
+      return /Mobile/i.test(ua);
+    }
     if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
     var touch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0));
     if (!touch) return false;
@@ -88,10 +94,14 @@
       var params = parseQuery(window.location.search);
       var preferDesktop = params.desktop === '1';
       try {
-        if (window.localStorage) {
-          if (preferDesktop) localStorage.setItem('routerPreferDesktop', '1');
-          else if (localStorage.getItem('routerPreferDesktop') === '1') preferDesktop = true;
+        // v62（M-25是正）：PC版固定はセッション内だけ有効にする（従来は localStorage で
+        // 永続し、次回以降もずっとPC版に固定されてスマホ版へ戻れなかった）。
+        if (window.sessionStorage) {
+          if (preferDesktop) sessionStorage.setItem('routerPreferDesktop', '1');
+          else if (sessionStorage.getItem('routerPreferDesktop') === '1') preferDesktop = true;
         }
+        // 旧バージョンが localStorage に残した固定も掃除する
+        if (window.localStorage) localStorage.removeItem('routerPreferDesktop');
       } catch (e) {}
       var page = params.page || '';
       var mobileTarget = buildTarget(params, page, true);
@@ -101,13 +111,13 @@
       if (gm) {
         gm.href = mobileTarget;
         gm.addEventListener('click', function(){
-          try { localStorage.removeItem('routerPreferDesktop'); } catch (e) {}
+          try { sessionStorage.removeItem('routerPreferDesktop'); localStorage.removeItem('routerPreferDesktop'); } catch (e) {}
         });
       }
       if (gd) {
         gd.href = desktopTarget;
         gd.addEventListener('click', function(){
-          try { localStorage.setItem('routerPreferDesktop', '1'); } catch (e) {}
+          try { sessionStorage.setItem('routerPreferDesktop', '1'); } catch (e) {}
         });
       }
       var target = (isPhone() && !preferDesktop) ? mobileTarget : desktopTarget;
