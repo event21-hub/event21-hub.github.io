@@ -124,11 +124,18 @@
     google.accounts.id.initialize({
       client_id: GIS_CLIENT_ID,
       callback: relayOnCredential,
-      ux_mode: 'popup'
+      ux_mode: 'popup',
+      // 自動サインイン（2026-11-30 追加）：一度サインインしたブラウザでは、
+      // 次回から Google が前回のアカウントを自動で選んでそのまま通す。
+      // 自動で進まない場合は下のボタンを押せば従来どおり入れる。
+      auto_select: true
     });
     google.accounts.id.renderButton(document.getElementById('gisButton'), {
       theme: 'outline', size: 'large', text: 'signin_with', width: 320
     });
+    // ワンタップ／自動選択の提示。表示されない環境（クールダウン中等）では
+    // 何も起きず、ボタンからのサインインがそのまま使える。
+    try { google.accounts.id.prompt(); } catch (e) { /* ボタン導線のみで継続 */ }
   });
 </script>
 </head>
