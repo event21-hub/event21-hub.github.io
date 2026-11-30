@@ -59,6 +59,13 @@
   #gisButton { margin: 14px 0 6px; min-height: 44px; display: flex; justify-content: center; }
   #status { font-size: 12.5px; color: var(--text-weak); min-height: 1.6em; text-align: center; }
   #status.err { color: var(--error); }
+  #manual { display: none; text-align: center; margin-top: 12px; }
+  #manual p { margin: 0 0 8px; }
+  .manual-btn {
+    display: inline-block; background: var(--brand); color: #fff; font-weight: 700;
+    font-size: 13.5px; padding: 10px 22px; border-radius: 4px; text-decoration: none;
+  }
+  .manual-btn:hover { background: var(--brand-dark); }
   .card-footer {
     padding: 10px 16px; border-top: 1px solid var(--border);
     font-size: 11.5px; color: var(--text-weak); line-height: 1.7;
@@ -96,7 +103,16 @@
         response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))));
       if (payload && payload.email) params.set('authuser', payload.email);
     } catch (e) { /* 取れない場合は付けずに従来どおり遷移する */ }
-    window.location.href = APP_URL + '?' + params.toString();
+    var targetUrl = APP_URL + '?' + params.toString();
+    // 自動遷移がブラウザに止められた場合の手動導線（2026-11-30 追加）：
+    // 遷移先URLをボタンにも設定して表示し、利用者自身のクリックでも進めるようにする。
+    var manual = document.getElementById('manual');
+    var manualLink = document.getElementById('manualLink');
+    if (manual && manualLink) {
+      manualLink.href = targetUrl;
+      manual.style.display = 'block';
+    }
+    window.location.href = targetUrl;
   }
   window.addEventListener('load', function() {
     var status = document.getElementById('status');
@@ -134,6 +150,10 @@
         <p>Googleアカウントでサインインすると、そのままシステムが開きます。ブラウザの設定変更は不要です。</p>
         <div id="gisButton"></div>
         <div id="status"></div>
+        <div id="manual">
+          <p>自動で移動しない場合は、下のボタンを押してください。</p>
+          <a id="manualLink" class="manual-btn" href="#">システムを開く</a>
+        </div>
       </div>
       <div class="card-footer">会社の Google アカウント（@event21.co.jp / @ikusa.co.jp）でサインインしてください。</div>
     </div>
