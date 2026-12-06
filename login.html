@@ -10,7 +10,12 @@
   サインインを行い、得られた ID トークンを Apps Script の doGet（auth パラメータ）へ渡す。
   サーバー側は ID トークンを検証し、短命のアプリ内セッショントークンに交換する。
   クエリパラメータ page（例 ?page=dashboard）はそのまま引き継がれる。
-  遷移先 APP_URL はテスト環境の専用デプロイ（本番反映時に向き先を切り替える）。
+  ★本番用・下書き（2026-12-01 作成）：このファイルは本番移行当日に仕上げる。
+  遷移先 APP_URL は本番の専用デプロイを指す必要があるが、その URL は移行当日に
+  専用デプロイを作成して初めて確定する。当日に下の APP_URL のプレースホルダを
+  本番専用デプロイの exec URL に差し替えてから GitHub Pages へアップロードすること。
+  差し替えずにアップロードするとログインが成立しない（意図的にプレースホルダ化してある）。
+  GIS_CLIENT_ID はテストと同一のものをそのまま使う（入口のオリジンが同じため）。
   デザインはシステム本体（Salesforce Lightning 風）に合わせている（v82.1）。
 -->
 <style>
@@ -77,8 +82,10 @@
 <script>
   // OAuth クライアントID（Web アプリケーション）。クライアントIDは公開情報であり秘密ではありません。
   var GIS_CLIENT_ID = '931081397428-2jjmeb68f2k17nrj19m0rj136fvphioe.apps.googleusercontent.com';
-  // 遷移先の Apps Script ウェブアプリ URL（テスト環境：テスト専用デプロイ）。
-  var APP_URL = 'https://script.google.com/macros/s/AKfycbyKuDrlM5PZXIkJxe4aAABaksLJ2xsLFqdUFlEPeSX_Ti7uHC4f2W9GCnjuNtm0eZIh/exec';
+  // ★差し替え箇所（本番移行当日に確定）：遷移先の Apps Script ウェブアプリ URL。
+  // 本番プロジェクトに新規作成する「専用デプロイ」（アクセス=ANYONE）の exec URL を
+  // ここへ貼る。形式：'https://script.google.com/macros/s/<デプロイID>/exec'
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbxuQU0522LOzfPfKLz5hk7OJ5bOwTKWi3V4D1qDZ9ZMP-ff432h7HOHcGfPSTgbUCjP8A/exec';
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>

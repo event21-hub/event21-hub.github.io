@@ -30,7 +30,13 @@
 // （UA／Client Hints／タッチ＋画面幅）し、実行タイミングをDOMContentLoadedへ、
 // 自動で進まない場合の手動ボタン（スマホ版／PC版）も常備した。
 (function(){
-  var APP_URL = 'https://script.google.com/macros/s/AKfycbyxnFzD-2DY7wqpPzqQ2k9lnTIptpDs0P29CrSak9zzML1LW7_P8CdPhuI_7P1r-YvY/exec';
+  // ★★★ 本番移行当日の差し替え箇所 ★★★
+  // APP_URL は本番の「新しい公開デプロイ」の exec URL を指す必要がある。
+  // その URL は移行当日（2026-12-06）に新しい公開デプロイを作成して初めて確定する。
+  // 当日に下のプレースホルダを新しい公開デプロイ URL に差し替えてからアップロードすること。
+  // 旧本番 URL（バージョン81のデプロイ）は転送専用になるため、ここには入れない。
+  // 形式：'https://script.google.com/macros/s/<デプロイID>/exec'
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbzkrhxEuE1mmr2yYXvhIJSHa9SQRfQc-tlBqkJgPJNJ_0Vu8kZ3maue9XY2EIk1dFoyLQ/exec';
   var MOBILE_PAGES = {
     '': 'm_request_form',
     'request_form': 'm_request_form',
