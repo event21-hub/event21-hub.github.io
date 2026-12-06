@@ -75,6 +75,17 @@
     padding: 10px 16px; border-top: 1px solid var(--border);
     font-size: 11.5px; color: var(--text-weak); line-height: 1.7;
   }
+
+  #rememberedBox {
+    display: none; margin: 10px 0 2px; padding: 10px 12px;
+    background: #eef6fc; border: 1px solid var(--border); border-radius: 4px;
+    font-size: 12.5px; color: var(--text-weak); text-align: center; line-height: 1.7;
+  }
+  #rememberedBox .rem-email { font-weight: 700; color: var(--text); word-break: break-all; }
+  #rememberedBox button {
+    margin-top: 6px; background: none; border: none; color: var(--brand);
+    font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 2px 4px;
+  }
   @media (max-width: 480px) {
     .wrap { margin: 24px auto; }
   }
@@ -89,6 +100,24 @@
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
+
+  // v103（変更5）：サインインに成功した会社アカウントのメールを、このブラウザの
+  // localStorage に記憶する。次回は login_hint として渡し、会社アカウントで
+  // そのまま（選択画面を挟まず、または正しいアカウントのボタン1つで）入れるようにする。
+  // 記憶するのはメールアドレスだけ（トークン等の秘密情報は保存しない）。
+  var LOGIN_EMAIL_KEY = 'e21quote.loginEmail.v1';
+  function isCompanyEmail(email) {
+    return /@(event21\.co\.jp|ikusa\.co\.jp)$/i.test(String(email || ''));
+  }
+  function rememberedLoginEmail() {
+    try { return window.localStorage.getItem(LOGIN_EMAIL_KEY) || ''; } catch (e) { return ''; }
+  }
+  function rememberLoginEmail(email) {
+    try { window.localStorage.setItem(LOGIN_EMAIL_KEY, String(email || '')); } catch (e) { /* 保存できなくてもログインは継続 */ }
+  }
+  function forgetLoginEmail() {
+    try { window.localStorage.removeItem(LOGIN_EMAIL_KEY); } catch (e) { }
+  }
   function relayOnCredential(response) {
     var status = document.getElementById('status');
     if (!response || !response.credential) {
@@ -108,7 +137,11 @@
     try {
       var payload = JSON.parse(decodeURIComponent(escape(atob(
         response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))));
-      if (payload && payload.email) params.set('authuser', payload.email);
+      if (payload && payload.email) {
+        params.set('authuser', payload.email);
+        // v103（変更5）：会社アカウントなら、このブラウザにメールを記憶する。
+        if (isCompanyEmail(payload.email)) rememberLoginEmail(payload.email);
+      }
     } catch (e) { /* 取れない場合は付けずに従来どおり遷移する */ }
     var targetUrl = APP_URL + '?' + params.toString();
     // 自動遷移がブラウザに止められた場合の手動導線（2026-11-30 追加）：
@@ -128,7 +161,27 @@
       status.className = 'err';
       return;
     }
-    google.accounts.id.initialize({
+    // v103（変更5）：前回の会社アカウントが記憶されていれば、login_hint で渡して
+    // そのアカウントでそのまま通す（記憶したアカウントがブラウザに無い場合は
+    // 従来の選択画面にフォールバックする）。あわせて記憶済みの旨を表示する。
+    var remembered = rememberedLoginEmail();
+    if (remembered) {
+      var box = document.getElementById('rememberedBox');
+      var remEmail = document.getElementById('rememberedEmail');
+      if (box && remEmail) {
+        remEmail.textContent = remembered;
+        box.style.display = 'block';
+      }
+    }
+    var switchBtn = document.getElementById('switchAccount');
+    if (switchBtn) {
+      switchBtn.addEventListener('click', function() {
+        forgetLoginEmail();
+        try { google.accounts.id.disableAutoSelect(); } catch (e) { /* 未初期化でも再読み込みで継続 */ }
+        window.location.reload();
+      });
+    }
+    var initOpts = {
       client_id: GIS_CLIENT_ID,
       callback: relayOnCredential,
       ux_mode: 'popup',
@@ -136,7 +189,9 @@
       // 次回から Google が前回のアカウントを自動で選んでそのまま通す。
       // 自動で進まない場合は下のボタンを押せば従来どおり入れる。
       auto_select: true
-    });
+    };
+    if (remembered) initOpts.login_hint = remembered;
+    google.accounts.id.initialize(initOpts);
     google.accounts.id.renderButton(document.getElementById('gisButton'), {
       theme: 'outline', size: 'large', text: 'signin_with', width: 320
     });
@@ -163,6 +218,7 @@
       <div class="card-body">
         <p>Googleアカウントでサインインすると、そのままシステムが開きます。ブラウザの設定変更は不要です。</p>
         <div id="gisButton"></div>
+        <div id="rememberedBox">前回ログインしたアカウント<br><span class="rem-email" id="rememberedEmail"></span><br>このアカウントでそのままログインします。<br><button type="button" id="switchAccount">別のアカウントでログイン</button></div>
         <div id="status"></div>
         <div id="manual">
           <p>自動で移動しない場合は、下のボタンを押してください。</p>
