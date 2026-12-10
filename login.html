@@ -118,6 +118,33 @@
   function forgetLoginEmail() {
     try { window.localStorage.removeItem(LOGIN_EMAIL_KEY); } catch (e) { }
   }
+  // v105：端末振り分け（index.html と同じ対応表・判定）。確認リンク（quote_view /
+  // final_confirm）が login.html 直接経由になったため、スマホから開いた場合は
+  // スマホ版ページへ差し替えてから中継する。既にスマホ版が指定されている場合と、
+  // desktop=1 の指定がある場合は差し替えない。
+  var MOBILE_PAGES = {
+    'request_form': 'm_request_form',
+    'dashboard': 'm_dashboard',
+    'client_dashboard': 'm_client_dashboard',
+    'quote_view': 'm_quote_view',
+    'final_confirm': 'm_final_confirm',
+    'driver_info': 'm_driver_info',
+    'schedule': 'm_schedule',
+    'ikusaarena_schedule': 'm_schedule'
+  };
+  function isPhoneForRelay() {
+    var ua = (navigator.userAgent || '');
+    if (/iPhone|iPod/i.test(ua)) return true;
+    if (/Android/i.test(ua)) return /Mobile/i.test(ua);
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    var touch = (('ontouchstart' in window) || (navigator.maxTouchPoints > 0));
+    if (!touch) return false;
+    var sw = Math.min((window.screen && window.screen.width) || 9999,
+                      (window.screen && window.screen.height) || 9999);
+    if (sw <= 500) return true;
+    if (window.innerWidth <= 767) return true;
+    return false;
+  }
   function relayOnCredential(response) {
     var status = document.getElementById('status');
     if (!response || !response.credential) {
@@ -129,6 +156,14 @@
     // 現在のクエリ（page 等）を引き継ぎ、auth に ID トークンを付けてトップレベル遷移する。
     // ID トークンはサーバー側で検証後すぐにセッショントークンへ交換され、保持されない。
     var params = new URLSearchParams(window.location.search);
+    // v105：端末振り分け。スマホではスマホ版ページへ差し替えてから中継する
+    // （振り分けに失敗しても従来どおり中継する）。
+    try {
+      var pg = params.get('page');
+      if (pg && params.get('desktop') !== '1' && MOBILE_PAGES.hasOwnProperty(pg) && isPhoneForRelay()) {
+        params.set('page', MOBILE_PAGES[pg]);
+      }
+    } catch (e) { }
     params.set('auth', response.credential);
     // 複数アカウント併用時の配信エラー対策（2026-11-29 実機で確認）：
     // IDトークンからメールアドレスを取り出し、authuser として付ける。
