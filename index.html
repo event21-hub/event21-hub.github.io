@@ -37,6 +37,20 @@
   // 旧本番 URL（バージョン81のデプロイ）は転送専用になるため、ここには入れない。
   // 形式：'https://script.google.com/macros/s/<デプロイID>/exec'
   var APP_URL = 'https://script.google.com/macros/s/AKfycbzkrhxEuE1mmr2yYXvhIJSHa9SQRfQc-tlBqkJgPJNJ_0Vu8kZ3maue9XY2EIk1dFoyLQ/exec';
+  // v106: ログイン必須ページ（依頼フォーム／両ダッシュボード系）は、公開デプロイへ
+  // 直行させず入口リレー（login.html）経由で開く。公開側の案内画面の本人確定は
+  // Cookie に依存し、遮断するブラウザでは行き止まりになるため（確認ページは
+  // v105 でリレー経由化済み）。''（page 未指定）の入口は依頼フォームに着地する
+  // ため、同じくリレー経由にする。公開ページ（schedule 系・driver_info）は従来どおり。
+  var RELAY_URL = 'login.html';
+  var LOGIN_PAGES = {
+    '': true,
+    'request_form': true, 'm_request_form': true,
+    'dashboard': true, 'm_dashboard': true,
+    'client_dashboard': true, 'm_client_dashboard': true,
+    'case_detail': true, 'm_case_detail': true,
+    'client_case_detail': true, 'm_client_case_detail': true
+  };
   var MOBILE_PAGES = {
     '': 'm_request_form',
     'request_form': 'm_request_form',
@@ -87,6 +101,14 @@
   function buildTarget(params, page, mobile){
     var q = {};
     Object.keys(params).forEach(function(k){ if (k !== 'desktop') q[k] = params[k]; });
+    // v106: ログイン必須ページは入口リレー経由にする。端末振り分けは login.html
+    // 側にもあるため、ここでは page を差し替えずそのまま渡し、PC版で開く場合
+    // だけ desktop=1 を付ける（login.html がスマホ版へ差し替えないように）。
+    if (LOGIN_PAGES.hasOwnProperty(page)) {
+      q.page = page || 'request_form';
+      if (!mobile) q.desktop = '1';
+      return RELAY_URL + '?' + buildQuery(q);
+    }
     if (mobile && MOBILE_PAGES.hasOwnProperty(page)) {
       q.page = MOBILE_PAGES[page];
     } else if (page) {
